@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Satori Cockpit</title>
+  <style>
+    :root {
+      --bg: #080808;
+      --surface: #0f0f0f;
+      --card: #141414;
+      --border: #1e1e1e;
+      --text: #f0f0f0;
+      --muted: #555;
+      --green: #00c896;
+      --amber: #f5a000;
+      --red: #ff4040;
+      --blue: #4a9eff;
+      --gold: #c9a84c;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
+      font-size: 13px;
+      line-height: 1.4;
+      min-height: 100vh;
+      padding: 20px;
+    }
+    /* HEADER */
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .header-left { display: flex; align-items: center; gap: 12px; }
+    .logo { font-size: 18px; font-weight: 700; letter-spacing: 0.12em; color: var(--gold); }
+    .subtitle { color: var(--muted); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; }
+    .header-right { display: flex; align-items: center; gap: 16px; }
+    .last-updated { color: var(--muted); font-size: 11px; }
+    .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); display: inline-block; margin-right: 6px; animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+    .btn-refresh {
+      background: var(--card); border: 1px solid var(--border); color: var(--muted);
+      padding: 6px 12px; font-size: 11px; cursor: pointer; letter-spacing: 0.06em;
+    }
+    .btn-refresh:hover { color: var(--text); border-color: var(--muted); }
+
+    /* GRID */
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 12px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 12px; }
+    .grid-2-1 { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; margin-bottom: 12px; }
+    .span-2 { grid-column: span 2; }
+    .span-3 { grid-column: span 3; }
+    .span-4 { grid-column: span 4; }
+
+    /* CARDS */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 16px;
+    }
+    .card-label {
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .card-value {
+      font-size: 26px;
+      font-weight: 300;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+    .card-value.green { color: var(--green); }
+    .card-value.amber { color: var(--amber); }
+    .card-value.gold { color: var(--gold); }
+    .card-sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    .card-sub.green { color: var(--green); }
+    .card-sub.red { color: var(--red); }
+    .card-sub.amber { color: var(--amber); }
+
+    /* SECTION HEADERS */
+    .section-title {
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 8px;
+      margin-top: 4px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .section-title::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* BUDGET BARS */
+    .budget-item { margin-bottom: 14px; }
+    .budget-item:last-child { margin-bottom: 0; }
+    .budget-row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 5px;
+      font-size: 12px;
+    }
+    .budget-name { color: var(--text); }
+    .budget-amounts { color: var(--muted); font-variant-numeric: tabular-nums; }
+    .bar-track {
+      height: 3px;
+      background: var(--border);
+      width: 100%;
+    }
+    .bar-fill {
+      height: 100%;
+      transition: width 0.6s ease;
+    }
+    .bar-fill.green { background: var(--green); }
+    .bar-fill.amber { background: var(--amber); }
+    .bar-fill.red { background: var(--red); }
+
+    /* MONTH CHART */
+    .chart-wrap { display: flex; align-items: flex-end; gap: 6px; height: 70px; margin-top: 8px; }
+    .chart-bar-wrap { display: flex; flex-direction: column; align-items: center; flex: 1; height: 100%; justify-content: flex-end; }
+    .chart-bar {
+      width: 100%;
+      background: var(--gold);
+      opacity: 0.7;
+      transition: opacity 0.2s;
+      min-height: 2px;
+    }
+    .chart-bar.current { background: var(--green); opacity: 1; }
+    .chart-bar-label { font-size: 9px; color: var(--muted); margin-top: 4px; text-transform: uppercase; }
+    .chart-bar-val { font-size: 9px; color: var(--muted); margin-bottom: 2px; }
+
+    /* SHOWS TABLE */
+    .shows-table { width: 100%; border-collapse: collapse; }
+    .shows-table th {
+      font-size: 9px; text-transform: uppercase; letter-spacing: 0.08em;
+      color: var(--muted); font-weight: 400; text-align: left;
+      padding: 4px 8px 8px 0; border-bottom: 1px solid var(--border);
+    }
+    .shows-table td {
+      padding: 7px 8px 7px 0;
+      border-bottom: 1px solid #161616;
+      font-size: 12px;
+      color: var(--text);
+      vertical-align: middle;
+    }
+    .shows-table tr:last-child td { border-bottom: none; }
+    .shows-table tr.upcoming td { color: var(--text); }
+    .shows-table tr.past td { color: var(--muted); }
+    .show-fee { font-variant-numeric: tabular-nums; color: var(--gold); }
+    .show-date { color: var(--muted); font-size: 11px; white-space: nowrap; }
+    .tag {
+      display: inline-block;
+      padding: 2px 6px;
+      font-size: 9px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      border: 1px solid;
+    }
+    .tag.next { color: var(--green); border-color: var(--green); }
+    .tag.soon { color: var(--amber); border-color: var(--amber); }
+    .tag.done { color: var(--muted); border-color: var(--border); }
+
+    /* CASH ROW */
+    .cash-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #111; }
+    .cash-item:last-child { border-bottom: none; }
+    .cash-bank { font-size: 12px; color: var(--muted); letter-spacing: 0.04em; text-transform: uppercase; }
+    .cash-amount { font-size: 14px; font-variant-numeric: tabular-nums; }
+    .cash-amount.configured { color: var(--text); }
+    .cash-amount.empty { color: var(--muted); }
+
+    /* STATUS ROW */
+    .status-row { display: flex; gap: 20px; flex-wrap: wrap; }
+    .status-item { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); }
+    .status-dot { width: 6px; height: 6px; border-radius: 50%; }
+    .status-dot.green { background: var(--green); }
+    .status-dot.amber { background: var(--amber); }
+    .status-dot.red { background: var(--red); }
+
+    /* CONFIGURE BANNER */
+    .configure-note {
+      background: #1a1500;
+      border: 1px solid #3a2e00;
+      padding: 10px 14px;
+      font-size: 11px;
+      color: #a08040;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .configure-note a { color: var(--amber); text-decoration: none; }
+    .configure-note a:hover { text-decoration: underline; }
+
+    /* BURN RATE */
+    .burn-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; }
+    .burn-item { padding: 12px 16px; border-right: 1px solid var(--border); }
+    .burn-item:last-child { border-right: none; }
+    .burn-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 6px; }
+    .burn-value { font-size: 18px; font-weight: 300; }
+
+    /* MOBILE */
+    @media (max-width: 768px) {
+      .grid-4 { grid-template-columns: repeat(2, 1fr); }
+      .grid-3 { grid-template-columns: repeat(2, 1fr); }
+      .grid-2-1 { grid-template-columns: 1fr; }
+      .burn-grid { grid-template-columns: 1fr; }
+      .burn-item { border-right: none; border-bottom: 1px solid var(--border); }
+      body { padding: 12px; }
+      .card-value { font-size: 20px; }
+    }
+
+    /* UTILS */
+    .mono { font-variant-numeric: tabular-nums; }
+    .dim { color: var(--muted); }
+    .no-data { color: var(--muted); font-style: italic; font-size: 11px; }
+    .loading { color: var(--muted); font-size: 11px; animation: blink 1.2s infinite; }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+    .error-note { color: var(--red); font-size: 11px; }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <div>
+      <div class="logo">SATORI</div>
+      <div class="subtitle">Life Cockpit</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <span class="last-updated"><span class="live-dot"></span><span id="last-updated">Loading...</span></span>
+    <button class="btn-refresh" onclick="init()">↺ Refresh</button>
+  </div>
+</div>
+
+<div id="configure-banner" class="configure-note" style="display:none">
+  ⚙ Some accounts not configured. <a href="#" onclick="showConfig()">Edit config.js</a> to add balances, BTC amount, and property values.
+</div>
+
+<!-- KPI ROW -->
+<div class="section-title">Overview</div>
+<div class="grid-4" style="margin-bottom:20px">
+  <div class="card">
+    <div class="card-label">Net Worth</div>
+    <div class="card-value green mono" id="kpi-networth">—</div>
+    <div class="card-sub" id="kpi-networth-sub">Assets − Liabilities</div>
+  </div>
+  <div class="card">
+    <div class="card-label">Total Cash</div>
+    <div class="card-value mono" id="kpi-cash">—</div>
+    <div class="card-sub" id="kpi-cash-sub">All accounts</div>
+  </div>
+  <div class="card">
+    <div class="card-label">BTC Value</div>
+    <div class="card-value gold mono" id="kpi-btc">—</div>
+    <div class="card-sub" id="kpi-btc-sub" class="dim">—</div>
+  </div>
+  <div class="card">
+    <div class="card-label">Take Home YTD</div>
+    <div class="card-value mono" id="kpi-takehome">—</div>
+    <div class="card-sub" id="kpi-takehome-sub">45% of due to artist</div>
+  </div>
+</div>
+
+<!-- BUSINESS -->
+<div class="section-title">Business — Music 2026</div>
+<div class="grid-4" style="margin-bottom:12px">
+  <div class="card">
+    <div class="card-label">Shows Booked</div>
+    <div class="card-value mono" id="biz-shows-booked">—</div>
+    <div class="card-sub" id="biz-shows-sub">—</div>
+  </div>
+  <div class="card">
+    <div class="card-label">Gross Revenue</div>
+    <div class="card-value mono" id="biz-gross">—</div>
+    <div class="card-sub dim">Total fees 2026</div>
+  </div>
+  <div class="card">
+    <div class="card-label">Due to Artist</div>
+    <div class="card-value gold mono" id="biz-due">—</div>
+    <div class="card-sub dim">After agency + mgmt</div>
+  </div>
+  <div class="card">
+    <div class="card-label">Avg Fee / Show</div>
+    <div class="card-value mono" id="biz-avg">—</div>
+    <div class="card-sub dim">Gross average</div>
+  </div>
+</div>
+
+<div class="grid-2" style="margin-bottom:20px">
+  <div class="card">
+    <div class="card-label">Revenue by Month</div>
+    <div class="chart-wrap" id="month-chart"></div>
+  </div>
+  <div class="card">
+    <div class="card-label">Upcoming Shows</div>
+    <div id="upcoming-shows" class="loading">Loading shows...</div>
+  </div>
+</div>
+
+<!-- BUDGET BUCKETS -->
+<div class="section-title">Budget Buckets</div>
+<div class="grid-2" style="margin-bottom:20px">
+  <div class="card">
+    <div class="card-label" style="margin-bottom:16px">Allocation (from Due to Artist)</div>
+    <div id="budget-bars"></div>
+  </div>
+  <div class="card">
+    <div class="card-label" style="margin-bottom:16px">Operations Health</div>
+    <div id="ops-health"></div>
+  </div>
+</div>
+
+<!-- CASH POSITIONS -->
+<div class="section-title">Cash Positions</div>
+<div class="grid-4" style="margin-bottom:20px">
+  <div class="card">
+    <div class="card-label">WIO — Dubai</div>
+    <div class="card-value mono" id="bank-wio">—</div>
+    <div class="card-sub dim">Business account</div>
+  </div>
+  <div class="card">
+    <div class="card-label">Rabobank — NL</div>
+    <div class="card-value mono" id="bank-rabo">—</div>
+    <div class="card-sub dim">Personal account</div>
+  </div>
+  <div class="card">
+    <div class="card-label">Wise</div>
+    <div class="card-value mono" id="bank-wise">—</div>
+    <div class="card-sub dim">International</div>
+  </div>
+  <div class="card">
+    <div class="card-label">Revolut</div>
+    <div class="card-value mono" id="bank-revolut">—</div>
+    <div class="card-sub dim">Daily spending</div>
+  </div>
+</div>
+
+<!-- ASSETS & DEBT -->
+<div class="section-title">Assets & Liabilities</div>
+<div class="grid-3" style="margin-bottom:20px">
+  <div class="card">
+    <div class="card-label">Bitcoin</div>
+    <div class="card-value gold mono" id="asset-btc-val">—</div>
+    <div class="card-sub" id="asset-btc-detail">—</div>
+    <div class="card-sub" id="asset-btc-change">—</div>
+  </div>
+  <div class="card">
+    <div class="card-label">Property — Ibiza</div>
+    <div class="card-value mono" id="asset-property">—</div>
+    <div class="card-sub" id="asset-property-sub">—</div>
+  </div>
+  <div class="card">
+    <div class="card-label">Mortgage</div>
+    <div class="card-value mono" id="debt-mortgage">—</div>
+    <div class="card-sub green" id="debt-equity">—</div>
+  </div>
+</div>
+
+<!-- BURN RATE -->
+<div class="section-title">Burn Rate</div>
+<div class="card" style="margin-bottom:20px">
+  <div class="burn-grid">
+    <div class="burn-item">
+      <div class="burn-label">Monthly Salaries</div>
+      <div class="burn-value amber">€11,500</div>
+      <div class="card-sub dim" style="margin-top:4px">4 people fixed</div>
+    </div>
+    <div class="burn-item">
+      <div class="burn-label">Annual Salary Burn</div>
+      <div class="burn-value mono">€138,000</div>
+      <div class="card-sub dim" style="margin-top:4px">Tour mgr · Karina · Tristan · Felipe</div>
+    </div>
+    <div class="burn-item">
+      <div class="burn-label">Ops Buffer (current)</div>
+      <div class="burn-value mono" id="burn-buffer">—</div>
+      <div class="card-sub" id="burn-months" style="margin-top:4px">Months of runway</div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─────────────────────────────────────────────
+// CONFIG — Update these manually
+// ─────────────────────────────────────────────
+const CONFIG = {
+  banks: {
+    wio:      null,   // e.g. 45000
+    rabobank: null,
+    wise:     null,
+    revolut:  null,
+  },
+  crypto: {
+    btc: null,        // e.g. 0.85  (amount of BTC you hold)
+  },
+  property: {
+    ibiza_value:    null,  // e.g. 850000
+    ibiza_mortgage: null,  // e.g. 320000
+  },
+  debt: {
+    other: 0,
+  },
+  // Budget splits (from Due to Artist)
+  splits: {
+    takehome:    0.45,
+    travel:      0.17,
+    marketing:   0.10,
+    operations:  0.28,
+  },
+  monthly_salaries: 11500,
+};
+
+// ─────────────────────────────────────────────
+// CONSTANTS
+// ─────────────────────────────────────────────
+const SHEET_ID = '1cgIAgjFAeW0eC7GNPeAIBSuVlYwu_WJnbTvnOGX2sOY';
+const SHEET_GID = '840812891';
+const NL_MONTHS = {
+  'januari':1,'februari':2,'maart':3,'april':4,'mei':5,'juni':6,
+  'juli':7,'augustus':8,'september':9,'oktober':10,'november':11,'december':12
+};
+
+// ─────────────────────────────────────────────
+// UTILS
+// ─────────────────────────────────────────────
+function fmt(n, decimals=0) {
+  if (n === null || n === undefined || isNaN(n)) return '—';
+  return '€\u202F' + n.toLocaleString('nl-NL', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+}
+
+function fmtBtc(n) {
+  if (!n) return '—';
+  return n.toLocaleString('en', { minimumFractionDigits: 4, maximumFractionDigits: 4 }) + ' BTC';
+}
+
+function parseEuro(val) {
+  if (!val || val.trim() === '') return 0;
+  const s = val.replace(/€/g,'').replace(/\./g,'').replace(',','.').trim();
+  return parseFloat(s) || 0;
+}
+
+function parseNlDate(str) {
+  if (!str) return null;
+  const parts = str.trim().toLowerCase().split(' ');
+  if (parts.length < 3) return null;
+  const day = parseInt(parts[0]);
+  const month = NL_MONTHS[parts[1]];
+  const year = parseInt(parts[2]);
+  if (!day || !month || !year) return null;
+  return new Date(year, month - 1, day);
+}
+
+function set(id, val) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = val;
+}
+
+function setHtml(id, val) {
+  const el = document.getElementById(id);
+  if (el) el.innerHTML = val;
+}
+
+// ─────────────────────────────────────────────
+// FETCH GOOGLE SHEET
+// ─────────────────────────────────────────────
+async function fetchSheetData() {
+  const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json&gid=${SHEET_GID}`;
+  try {
+    const res = await fetch(url);
+    const text = await res.text();
+    const match = text.match(/google\.visualization\.Query\.setResponse\(([\s\S]*)\)/);
+    if (!match) throw new Error('No match');
+    const data = JSON.parse(match[1]);
+
+    const shows = [];
+    const rows = data.table.rows || [];
+
+    for (const row of rows) {
+      const c = row.c;
+      if (!c || !c[0] || c[0].v === null) continue;
+
+      // Col 2 = Show Date (may be a Date object in gviz format)
+      let showDateStr = '';
+      if (c[2]) {
+        if (typeof c[2].v === 'string') showDateStr = c[2].v;
+        else if (c[2].f) showDateStr = c[2].f;
+      }
+
+      const dueVal = c[15] ? (c[15].v || 0) : 0;
+      const feeVal = c[9] ? (c[9].v || 0) : 0;
+
+      // Parse numeric values (gviz returns numbers directly)
+      const due = typeof dueVal === 'number' ? dueVal :
+        parseEuro(String(dueVal));
+      const fee = typeof feeVal === 'number' ? feeVal :
+        parseEuro(String(feeVal));
+
+      if (fee === 0) continue;
+
+      const venue = c[5] ? (c[5].v || '') : '';
+      const city  = c[6] ? (c[6].v || '') : '';
+      const country = c[7] ? (c[7].v || '') : '';
+
+      shows.push({ dateStr: showDateStr, venue, city, country, fee, due });
+    }
+
+    return shows;
+  } catch(e) {
+    // Fallback: CSV
+    return fetchSheetCSV();
+  }
+}
+
+async function fetchSheetCSV() {
+  const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=${SHEET_GID}`;
+  try {
+    const res = await fetch(url);
+    const text = await res.text();
+    return parseCSV(text);
+  } catch(e) {
+    console.error('Sheet fetch failed completely:', e);
+    return null;
+  }
+}
+
+function parseCSV(text) {
+  const lines = text.split('\n').map(l => l.trim()).filter(l => l);
+  const shows = [];
+  // Skip rows 0 (totals) and 1 (headers)
+  for (let i = 2; i < lines.length; i++) {
+    const cols = parseCSVLine(lines[i]);
+    if (!cols[0] || !cols[9]) continue;
+    const fee = parseEuro(cols[9]);
+    if (fee === 0) continue;
+    const due = parseEuro(cols[15]);
+    shows.push({
+      dateStr: cols[2] || '',
+      venue: cols[5] || '',
+      city: cols[6] || '',
+      country: cols[7] || '',
+      fee,
+      due,
+    });
+  }
+  return shows;
+}
+
+function parseCSVLine(line) {
+  const result = [];
+  let current = '';
+  let inQuotes = false;
+  for (const ch of line) {
+    if (ch === '"') { inQuotes = !inQuotes; continue; }
+    if (ch === ',' && !inQuotes) { result.push(current.trim()); current = ''; continue; }
+    current += ch;
+  }
+  result.push(current.trim());
+  return result;
+}
+
+// ─────────────────────────────────────────────
+// FETCH BTC PRICE
+// ─────────────────────────────────────────────
+async function fetchBTCPrice() {
+  try {
+    const res = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=eur&include_24hr_change=true');
+    const data = await res.json();
+    return {
+      price: data.bitcoin.eur,
+      change24h: data.bitcoin.eur_24h_change,
+    };
+  } catch(e) {
+    return null;
+  }
+}
+
+// ─────────────────────────────────────────────
+// RENDER
+// ─────────────────────────────────────────────
+function renderShows(shows) {
+  const today = new Date();
+  today.setHours(0,0,0,0);
+
+  // Parse dates
+  shows.forEach(s => {
+    s.date = parseNlDate(s.dateStr);
+  });
+
+  // Sort by date
+  shows.sort((a, b) => {
+    if (!a.date && !b.date) return 0;
+    if (!a.date) return 1;
+    if (!b.date) return -1;
+    return a.date - b.date;
+  });
+
+  const totalShows = shows.filter(s => s.fee > 0).length;
+  const doneShows = shows.filter(s => s.date && s.date < today).length;
+  const totalGross = shows.reduce((a, s) => a + s.fee, 0);
+  const totalDue = shows.reduce((a, s) => a + s.due, 0);
+  const avgFee = totalShows > 0 ? totalGross / totalShows : 0;
+
+  set('biz-shows-booked', totalShows);
+  set('biz-shows-sub', `${doneShows} done · ${totalShows - doneShows} remaining`);
+  set('biz-gross', fmt(totalGross));
+  set('biz-due', fmt(totalDue));
+  set('biz-avg', fmt(avgFee));
+
+  // Take home YTD
+  const takehomeYTD = totalDue * CONFIG.splits.takehome;
+  set('kpi-takehome', fmt(takehomeYTD));
+  set('kpi-takehome-sub', `${(CONFIG.splits.takehome * 100)}% of €${(totalDue/1000).toFixed(0)}k due`);
+
+  // Budget buckets
+  renderBudget(totalDue);
+
+  // Monthly chart
+  renderMonthChart(shows, today);
+
+  // Upcoming shows
+  renderUpcoming(shows, today);
+}
+
+function renderBudget(totalDue) {
+  const t = CONFIG.splits.takehome;
+  const tr = CONFIG.splits.travel;
+  const mk = CONFIG.splits.marketing;
+  const op = CONFIG.splits.operations;
+
+  const buckets = [
+    { name: 'Take Home (Rabobank)', pct: t, val: totalDue * t, color: 'green' },
+    { name: 'Travel & Hotel',       pct: tr, val: totalDue * tr, color: 'amber' },
+    { name: 'Marketing & Gear',     pct: mk, val: totalDue * mk, color: 'amber' },
+    { name: 'Operations',           pct: op, val: totalDue * op, color: 'amber' },
+  ];
+
+  let html = '';
+  for (const b of buckets) {
+    html += `
+      <div class="budget-item">
+        <div class="budget-row">
+          <span class="budget-name">${b.name}</span>
+          <span class="budget-amounts">${(b.pct*100).toFixed(0)}% · ${fmt(b.val)}</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill ${b.color}" style="width:${b.pct*100}%"></div></div>
+      </div>`;
+  }
+  setHtml('budget-bars', html);
+
+  // Ops health
+  const opsAnnual = totalDue * op;
+  const salaryAnnual = CONFIG.monthly_salaries * 12;
+  const buffer = opsAnnual - salaryAnnual;
+  const monthsCovered = buffer / CONFIG.monthly_salaries;
+
+  set('burn-buffer', fmt(buffer));
+  const el = document.getElementById('burn-months');
+  if (el) {
+    el.textContent = `${monthsCovered.toFixed(1)} months runway`;
+    el.className = 'card-sub ' + (monthsCovered > 3 ? 'green' : monthsCovered > 1 ? 'amber' : 'red');
+  }
+
+  // Ops health detail
+  const monthlyData = getMonthlyData();
+  let opsHtml = '';
+  const monthNames = ['Jan','Feb','Mrt','Apr','Mei','Jun','Jul','Aug','Sep','Okt','Nov','Dec'];
+  let shortMonths = 0;
+  for (let m = 1; m <= 10; m++) {
+    const mDue = monthlyData[m] || 0;
+    if (mDue === 0) continue;
+    const mOps = mDue * op;
+    const gap = mOps - CONFIG.monthly_salaries;
+    const status = gap >= 0 ? '✓' : '✗';
+    const cls = gap >= 0 ? 'green' : 'red';
+    if (gap < 0) shortMonths++;
+    opsHtml += `<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #111;font-size:11px">
+      <span style="color:var(--muted)">${monthNames[m-1]}</span>
+      <span style="color:var(--muted)">${fmt(mOps)}</span>
+      <span style="color:var(--${cls})">${status} ${gap >= 0 ? '+'+fmt(gap) : fmt(gap)}</span>
+    </div>`;
+  }
+  if (shortMonths > 0) {
+    opsHtml = `<div style="font-size:11px;color:var(--amber);margin-bottom:8px">⚠ ${shortMonths} months ops can't cover salaries — maintain €25k reserve</div>` + opsHtml;
+  }
+  setHtml('ops-health', opsHtml || '<span class="no-data">No data</span>');
+}
+
+let _cachedShows = [];
+function getMonthlyData() {
+  const monthly = {};
+  for (const s of _cachedShows) {
+    if (!s.date) continue;
+    const m = s.date.getMonth() + 1;
+    monthly[m] = (monthly[m] || 0) + s.due;
+  }
+  return monthly;
+}
+
+function renderMonthChart(shows, today) {
+  const monthly = {};
+  let maxVal = 0;
+  for (const s of shows) {
+    if (!s.date) continue;
+    const m = s.date.getMonth() + 1;
+    monthly[m] = (monthly[m] || 0) + s.fee;
+    if (monthly[m] > maxVal) maxVal = monthly[m];
+  }
+
+  const labels = ['J','F','M','A','M','J','J','A','S','O','N','D'];
+  let html = '';
+  const currentMonth = today.getMonth() + 1;
+
+  for (let m = 1; m <= 12; m++) {
+    const val = monthly[m] || 0;
+    const pct = maxVal > 0 ? (val / maxVal) * 100 : 0;
+    const isCurrent = m === currentMonth;
+    const label = labels[m - 1];
+    const valStr = val > 0 ? `€${(val/1000).toFixed(0)}k` : '';
+    html += `
+      <div class="chart-bar-wrap" title="${label}: ${fmt(val)}">
+        <div class="chart-bar-val">${valStr}</div>
+        <div class="chart-bar ${isCurrent ? 'current' : ''}" style="height:${pct}%"></div>
+        <div class="chart-bar-label">${label}</div>
+      </div>`;
+  }
+  setHtml('month-chart', html);
+}
+
+function renderUpcoming(shows, today) {
+  const upcoming = shows
+    .filter(s => s.date && s.date >= today)
+    .slice(0, 6);
+
+  if (upcoming.length === 0) {
+    setHtml('upcoming-shows', '<span class="no-data">No upcoming shows loaded</span>');
+    return;
+  }
+
+  let html = '<table class="shows-table"><thead><tr><th>Date</th><th>Venue</th><th>City</th><th>Fee</th><th></th></tr></thead><tbody>';
+  for (let i = 0; i < upcoming.length; i++) {
+    const s = upcoming[i];
+    const daysAway = Math.round((s.date - today) / 86400000);
+    let tag = '';
+    if (i === 0) tag = '<span class="tag next">NEXT</span>';
+    else if (daysAway <= 14) tag = '<span class="tag soon">SOON</span>';
+    const dateStr = s.date ? s.date.toLocaleDateString('en-GB', { day:'numeric', month:'short' }) : s.dateStr;
+    html += `<tr class="upcoming">
+      <td class="show-date">${dateStr}</td>
+      <td>${s.venue}</td>
+      <td style="color:var(--muted)">${s.city}</td>
+      <td class="show-fee">${fmt(s.fee)}</td>
+      <td>${tag}</td>
+    </tr>`;
+  }
+  html += '</tbody></table>';
+  setHtml('upcoming-shows', html);
+}
+
+function renderBanks() {
+  const b = CONFIG.banks;
+  const banks = [
+    { id: 'bank-wio',     val: b.wio },
+    { id: 'bank-rabo',    val: b.rabobank },
+    { id: 'bank-wise',    val: b.wise },
+    { id: 'bank-revolut', val: b.revolut },
+  ];
+
+  let totalCash = 0;
+  let allConfigured = true;
+  for (const bank of banks) {
+    const el = document.getElementById(bank.id);
+    if (!el) continue;
+    if (bank.val !== null && bank.val !== undefined) {
+      el.textContent = fmt(bank.val);
+      el.className = 'card-value mono';
+      totalCash += bank.val;
+    } else {
+      el.textContent = 'Configure';
+      el.className = 'card-value mono';
+      el.style.color = 'var(--muted)';
+      allConfigured = false;
+    }
+  }
+
+  if (allConfigured) {
+    set('kpi-cash', fmt(totalCash));
+    set('kpi-cash-sub', 'WIO + Rabo + Wise + Revolut');
+  } else {
+    set('kpi-cash', '—');
+    set('kpi-cash-sub', 'Update config.js with balances');
+    document.getElementById('configure-banner').style.display = 'flex';
+  }
+
+  return allConfigured ? totalCash : null;
+}
+
+function renderBTC(btcData) {
+  const amount = CONFIG.crypto.btc;
+  const price = btcData ? btcData.price : null;
+
+  if (amount !== null && price !== null) {
+    const val = amount * price;
+    set('kpi-btc', fmt(val));
+    set('kpi-btc-sub', `${fmtBtc(amount)} @ €${price.toLocaleString('nl-NL')}`);
+    set('asset-btc-val', fmt(val));
+    set('asset-btc-detail', fmtBtc(amount));
+    if (btcData.change24h !== undefined) {
+      const chg = btcData.change24h;
+      const el = document.getElementById('asset-btc-change');
+      if (el) {
+        el.textContent = `24h: ${chg >= 0 ? '+' : ''}${chg.toFixed(2)}%`;
+        el.className = 'card-sub ' + (chg >= 0 ? 'green' : 'red');
+      }
+    }
+    return val;
+  } else {
+    const label = amount === null ? 'Set BTC amount in config' : 'Fetching price...';
+    set('kpi-btc', '—');
+    set('kpi-btc-sub', label);
+    set('asset-btc-val', '—');
+    set('asset-btc-detail', label);
+    if (amount === null) document.getElementById('configure-banner').style.display = 'flex';
+    return null;
+  }
+}
+
+function renderProperty() {
+  const val = CONFIG.property.ibiza_value;
+  const mort = CONFIG.property.ibiza_mortgage;
+
+  if (val !== null) {
+    set('asset-property', fmt(val));
+    set('asset-property-sub', 'Ibiza — estimated market value');
+  } else {
+    set('asset-property', 'Configure');
+    document.getElementById('configure-banner').style.display = 'flex';
+  }
+
+  if (mort !== null) {
+    set('debt-mortgage', fmt(mort));
+    if (val !== null) {
+      const equity = val - mort;
+      set('debt-equity', `Equity: ${fmt(equity)} ✓`);
+    }
+  } else {
+    set('debt-mortgage', 'Configure');
+  }
+
+  return { value: val || 0, mortgage: mort || 0 };
+}
+
+function renderNetWorth(cash, btcVal, property) {
+  const allReady = cash !== null && btcVal !== null && property.value > 0;
+  if (allReady) {
+    const equity = property.value - property.mortgage;
+    const netWorth = cash + btcVal + equity - CONFIG.debt.other;
+    set('kpi-networth', fmt(netWorth));
+    set('kpi-networth-sub', `Cash + BTC + Ibiza equity`);
+  } else {
+    set('kpi-networth', '—');
+    set('kpi-networth-sub', 'Configure accounts to calculate');
+  }
+}
+
+// ─────────────────────────────────────────────
+// INIT
+// ─────────────────────────────────────────────
+async function init() {
+  set('last-updated', 'Updating...');
+
+  const [shows, btcData] = await Promise.all([
+    fetchSheetData(),
+    fetchBTCPrice(),
+  ]);
+
+  if (shows && shows.length > 0) {
+    _cachedShows = shows;
+    renderShows(shows);
+  } else {
+    setHtml('upcoming-shows', '<span class="error-note">Could not load sheet data</span>');
+  }
+
+  const cash = renderBanks();
+  const btcVal = renderBTC(btcData);
+  const property = renderProperty();
+  renderNetWorth(cash, btcVal, property);
+
+  const now = new Date();
+  set('last-updated', now.toLocaleTimeString('en-GB', { hour:'2-digit', minute:'2-digit' }));
+}
+
+function showConfig() {
+  alert('Open index.html in a text editor and update the CONFIG object at the top of the <script> section with your real balances, BTC amount, and property values.');
+}
+
+// Auto-refresh every 5 minutes
+setInterval(init, 5 * 60 * 1000);
+init();
+</script>
+</body>
+</html>
