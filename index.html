@@ -353,6 +353,13 @@
     <div class="card-sub dim">Daily spending</div>
   </div>
 </div>
+<div class="grid-4" style="margin-bottom:20px">
+  <div class="card">
+    <div class="card-label">Bitvavo — EUR</div>
+    <div class="card-value mono" id="bank-bitvavo">—</div>
+    <div class="card-sub dim">Crypto exchange cash</div>
+  </div>
+</div>
 
 <!-- ASSETS & DEBT -->
 <div class="section-title">Assets & Liabilities</div>
@@ -364,9 +371,14 @@
     <div class="card-sub" id="asset-btc-change">—</div>
   </div>
   <div class="card">
-    <div class="card-label">Property — Ibiza</div>
-    <div class="card-value mono" id="asset-property">—</div>
-    <div class="card-sub" id="asset-property-sub">—</div>
+    <div class="card-label">Property — Nijmegen 1</div>
+    <div class="card-value mono" id="asset-prop1">—</div>
+    <div class="card-sub dim">Apartment — rough value</div>
+  </div>
+  <div class="card">
+    <div class="card-label">Property — Nijmegen 2</div>
+    <div class="card-value mono" id="asset-prop2">—</div>
+    <div class="card-sub dim">Apartment — rough value</div>
   </div>
   <div class="card">
     <div class="card-label">Mortgage</div>
@@ -403,17 +415,19 @@
 // ─────────────────────────────────────────────
 const CONFIG = {
   banks: {
-    wio:      null,   // e.g. 45000
-    rabobank: null,
-    wise:     null,
-    revolut:  null,
+    wio:          130000,  // WIO Dubai
+    rabobank:      80000,  // Rabobank NL
+    wise:              0,
+    revolut:           0,
+    bitvavo_eur:  200000,  // Bitvavo EUR cash
   },
   crypto: {
-    btc: null,        // e.g. 0.85  (amount of BTC you hold)
+    btc: 3,  // BTC held on Bitvavo
   },
   property: {
-    ibiza_value:    null,  // e.g. 850000
-    ibiza_mortgage: null,  // e.g. 320000
+    nijmegen_1:    250000,  // Apt 1 — rough value
+    nijmegen_2:    450000,  // Apt 2 — rough value
+    mortgage:        null,  // TBD — to be confirmed
   },
   debt: {
     other: 0,
@@ -781,6 +795,7 @@ function renderBanks() {
     { id: 'bank-rabo',    val: b.rabobank },
     { id: 'bank-wise',    val: b.wise },
     { id: 'bank-revolut', val: b.revolut },
+    { id: 'bank-bitvavo', val: b.bitvavo_eur },
   ];
 
   let totalCash = 0;
@@ -843,28 +858,28 @@ function renderBTC(btcData) {
 }
 
 function renderProperty() {
-  const val = CONFIG.property.ibiza_value;
-  const mort = CONFIG.property.ibiza_mortgage;
+  const p1 = CONFIG.property.nijmegen_1;
+  const p2 = CONFIG.property.nijmegen_2;
+  const mort = CONFIG.property.mortgage;
+  const totalProp = (p1 || 0) + (p2 || 0);
 
-  if (val !== null) {
-    set('asset-property', fmt(val));
-    set('asset-property-sub', 'Ibiza — estimated market value');
-  } else {
-    set('asset-property', 'Configure');
-    document.getElementById('configure-banner').style.display = 'flex';
-  }
+  set('asset-prop1', p1 !== null ? fmt(p1) : 'TBD');
+  set('asset-prop2', p2 !== null ? fmt(p2) : 'TBD');
 
   if (mort !== null) {
     set('debt-mortgage', fmt(mort));
-    if (val !== null) {
-      const equity = val - mort;
-      set('debt-equity', `Equity: ${fmt(equity)} ✓`);
+    const equity = totalProp - mort;
+    const el = document.getElementById('debt-equity');
+    if (el) {
+      el.textContent = `Equity: ${fmt(equity)} ✓`;
+      el.className = 'card-sub ' + (equity > 0 ? 'green' : 'red');
     }
   } else {
-    set('debt-mortgage', 'Configure');
+    set('debt-mortgage', 'Pending');
+    set('debt-equity', 'Confirm mortgage amount');
   }
 
-  return { value: val || 0, mortgage: mort || 0 };
+  return { value: totalProp, mortgage: mort || 0 };
 }
 
 function renderNetWorth(cash, btcVal, property) {
